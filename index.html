@@ -68,6 +68,15 @@ article .av{width:40px;height:40px;border-radius:50%;vertical-align:middle;margi
 <button>Publier l’article</button>
 </form>
 
+<details>
+<summary>Conditions d’utilisation et confidentialité</summary>
+<p><strong>Conditions.</strong> Publiez seulement des articles légaux, que vous avez le droit de vendre, avec une description et un prix honnêtes. Les annonces frauduleuses peuvent être retirées.</p>
+<p><strong>Prudence.</strong> World Market CI met en relation acheteurs et vendeurs et ne gère pas les paiements. Vérifiez l’article avant de payer et rencontrez le vendeur dans un lieu fréquenté.</p>
+<p><strong>Données publiques.</strong> Surnom, photo de profil, annonces et numéro WhatsApp de l’annonce.</p>
+<p><strong>Données non affichées.</strong> Adresse e-mail, nom, prénom, date et lieu de naissance, accessibles aux responsables de l’application. Elles servent à identifier les commerçants. Les données sont hébergées chez Supabase, en Europe.</p>
+<p><strong>Vos droits.</strong> Vous pouvez demander la consultation, la correction ou la suppression de vos données aux responsables de l’application.</p>
+</details>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://thqxalmtdxjbaannfjqh.supabase.co','sb_publishable_UpEca7arpxgDLXLdjvnBZA_hGNhWBKT');
@@ -116,6 +125,14 @@ function montrer(){
         const {error}=on?await t.delete().eq('vendeur',i.vendeur):await t.insert({vendeur:i.vendeur});
         if(error)say(error.message);charger()};
       a.append(b);
+    }
+    if(user?.id!==i.vendeur){
+      const s=el('button','Signaler cette annonce');
+      s.style.cssText='background:none;color:#a32020;font-weight:400';
+      s.onclick=async()=>{const motif=prompt('Pourquoi signalez-vous cette annonce ?');if(!motif?.trim())return;
+        const {error}=await db.from('signalements').insert({article:i.id,motif:motif.trim().slice(0,500)});
+        say(error?'Le signalement n’a pas pu être envoyé.':'Merci, votre signalement a été envoyé.')};
+      a.append(s);
     }
     $('list').append(a);
   }
