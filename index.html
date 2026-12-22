@@ -28,6 +28,9 @@ article .av{width:40px;height:40px;border-radius:50%;vertical-align:middle;margi
 <body>
 <h1>World Market CI</h1>
 <p><strong>Je gère bizi</strong></p>
+<a class="wa" href="https://whatsapp.com/channel/0029VbETKCK0wajt3iozuE1s" target="_blank" rel="noopener">Suivre la chaîne World Market sur WhatsApp</a>
+<button id="stats" type="button">Commerçants inscrits et visites</button>
+<p id="chiffres" hidden></p>
 <div id="msg" role="status"></div>
 
 <form id="auth">
@@ -167,6 +170,17 @@ formulaire('pub',async d=>{
 
 $('out').onclick=async()=>{await db.auth.signOut();say('');charger()};
 $('q').oninput=montrer;
+let visiteur;
+try{visiteur=localStorage.getItem('wm_visiteur');if(!visiteur){visiteur=crypto.randomUUID();localStorage.setItem('wm_visiteur',visiteur)}}catch(e){}
+visiteur=visiteur||crypto.randomUUID();
+const visite=db.rpc('compter_visite',{visiteur}).then(r=>r);
+$('stats').onclick=async()=>{
+  $('chiffres').hidden=false;$('chiffres').textContent='Patientez…';
+  await visite;
+  const c=await db.from('profiles').select('*',{count:'exact',head:true});
+  const v=await db.rpc('compter_visite',{visiteur});
+  $('chiffres').textContent=c.error||v.error?'Chiffres indisponibles pour le moment.':'Commerçants inscrits : '+c.count+'. Visiteurs : '+v.data+'.';
+};
 db.channel('nouveaux').on('postgres_changes',{event:'INSERT',schema:'public',table:'articles'},async p=>{
   const suivi=suivis.includes(p.new.vendeur);
   await charger();
