@@ -7,6 +7,12 @@
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+article .photos img{flex:0 0 100%;scroll-snap-align:start}
+.photos.plusieurs img{flex-basis:88%!important}
+textarea{font:inherit;width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid #cfded6}
+.details{white-space:pre-line}
 body{margin:0 auto;max-width:520px;padding:14px;font:16px/1.45 system-ui,sans-serif;background:#fff;color:#10271f}
 h1{text-align:center;color:#007a4a;padding:14px;margin:0;border:1px solid #cfded6;border-radius:12px;background:linear-gradient(90deg,#f77f00 12%,#fff 12% 88%,#009e60 88%);font-size:1.6rem}
 h2{color:#b85f00;font-size:1.2rem}
@@ -54,7 +60,8 @@ article .av{width:40px;height:40px;border-radius:50%;vertical-align:middle;margi
 <input name="prix" type="number" min="0" placeholder="Prix en FCFA" required>
 <input name="lieu" placeholder="Commune ou quartier" required>
 <input name="telephone" type="tel" pattern="[0-9]{10}" placeholder="WhatsApp (10 chiffres, sans espaces)" required>
-<label>Photo<input name="photo" type="file" accept="image/*" required></label>
+<textarea name="details" rows="4" maxlength="1000" placeholder="Détails : état, taille, couleur, livraison…" required></textarea>
+<label>Photos (1 à 5, à sélectionner ensemble)<input name="photos" type="file" accept="image/*" multiple required></label>
 <button>Publier l’article</button>
 </form>
 
@@ -86,12 +93,14 @@ function montrer(){
   $('list').replaceChildren();
   if(!vus.length)$('list').textContent='Aucun article pour le moment.';
   for(const i of vus){
-    const a=el('article'),tete=el('p'),av=el('img','','av'),img=el('img');
+    const a=el('article'),tete=el('p'),av=el('img','','av');
     av.src=i.profiles.photo;av.alt='';tete.append(av,el('strong',i.profiles.surnom));
-    img.src=i.image;img.alt=i.nom;img.loading='lazy';
+    const urls=i.images?.length?i.images:[i.image];
+    const galerie=el('div','',urls.length>1?'photos plusieurs':'photos');
+    for(const u of urls){const img=el('img');img.src=u;img.alt=i.nom;img.loading='lazy';galerie.append(img)}
     const wa=el('a','Contacter sur WhatsApp','wa');
     wa.href='https://wa.me/225'+i.telephone+'?text='+encodeURIComponent('Bonjour, « '+i.nom+' » est-il disponible ?');
-    a.append(tete,img,el('h3',i.nom),el('p',i.prix.toLocaleString('fr-FR')+' FCFA, '+i.categorie+', '+i.lieu),wa);
+    a.append(tete,galerie,el('h3',i.nom),el('p',i.prix.toLocaleString('fr-FR')+' FCFA, '+i.categorie+', '+i.lieu),el('p',i.details||'','details'),wa);
     if(user?.id===i.vendeur){
       const d=el('button','Supprimer mon annonce');
       d.onclick=async()=>{if(!confirm('Supprimer cette annonce ?'))return;const {error}=await db.from('articles').delete().eq('id',i.id);say(error?error.message:'Annonce supprimée.');charger()};
@@ -147,8 +156,11 @@ formulaire('insc',async d=>{
 });
 
 formulaire('pub',async d=>{
-  const {photo,...article}=d;
-  const {error}=await db.from('articles').insert({...article,image:await envoyer(photo)});
+  const fichiers=[...$('pub').elements.photos.files];
+  if(fichiers.length>5)throw new Error('Choisissez 5 photos au maximum.');
+  const {photos,...article}=d,images=[];
+  for(const f of fichiers)images.push(await envoyer(f));
+  const {error}=await db.from('articles').insert({...article,image:images[0],images});
   if(error)throw error;
   return 'Article publié.';
 });
