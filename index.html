@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>World Market CI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#007a4a">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -28,6 +31,7 @@ article .av{width:40px;height:40px;border-radius:50%;vertical-align:middle;margi
 <body>
 <h1>World Market CI</h1>
 <p><strong>Je gère bizi</strong></p>
+<button id="installer" type="button">📲 Installer l’application</button>
 <a class="wa" href="https://whatsapp.com/channel/0029VbETKCK0wajt3iozuE1s" target="_blank" rel="noopener">Suivre la chaîne World Market sur WhatsApp</a>
 <button id="stats" type="button">Commerçants inscrits et visites</button>
 <p id="chiffres" hidden></p>
@@ -188,6 +192,14 @@ formulaire('pub',async d=>{
 
 $('out').onclick=async()=>{await db.auth.signOut();say('');charger()};
 $('q').oninput=montrer;
+let invite=null;
+if(matchMedia('(display-mode: standalone)').matches)$('installer').hidden=true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e});
+addEventListener('appinstalled',()=>$('installer').hidden=true);
+$('installer').onclick=async()=>{
+  if(invite){invite.prompt();await invite.userChoice;invite=null}
+  else alert('Dans Chrome, touchez le menu ⋮ puis « Ajouter à l’écran d’accueil » ou « Installer l’application ».');
+};
 let visiteur;
 try{visiteur=localStorage.getItem('wm_visiteur');if(!visiteur){visiteur=crypto.randomUUID();localStorage.setItem('wm_visiteur',visiteur)}}catch(e){}
 visiteur=visiteur||crypto.randomUUID();
